@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>听记·架构说明</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--body:#c9d1d9;--accent:#2f81f7;--green:#3fb950;--red:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:30px;margin:0 0 6px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+h3{font-size:16px;margin:20px 0 8px;color:var(--accent)}
+p,li{color:var(--body)}
+.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:14px 0}
+.tag{display:inline-block;background:#21262d;border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--body);margin:2px 4px 2px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1c2128;color:var(--text)}
+code{background:#1c2128;border:1px solid var(--border);border-radius:6px;padding:1px 6px;font-size:13px;color:#e6edf3}
+pre{background:#0b0f14;border:1px solid var(--border);border-radius:10px;padding:12px;overflow:auto;color:#c9d1d9;font-size:13px;line-height:1.5}
+svg{max-width:100%;height:auto;display:block;margin:8px auto}
+.note{border-left:3px solid var(--accent);padding:8px 12px;background:#11161d;border-radius:6px;margin:10px 0;color:var(--body)}
+.warn{border-left:3px solid var(--red)}
+.good{border-left:3px solid var(--green)}
+.kv{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>听记 · 架构说明</h1>
+<div class="sub">一个完全离线的 Android 录音 / 转写 / AI 纪要 / 朗读应用 · 版本 0.1 · 2026-11-17</div>
+
+<div class="card">
+<span class="tag">Android</span><span class="tag">100% 离线推理</span><span class="tag">SenseVoice ASR</span><span class="tag">Qwen3-4B</span><span class="tag">VITS TTS</span><span class="tag">无云端后端</span>
+<p style="margin-top:10px">「听记」把三件事放在同一台手机上完成：<b>录音</b> → <b>语音转文字</b> → <b>大模型生成会议纪要</b>，还可以把纪要或原文<b>朗读</b>出来。录音、文本、模型都不出设备；唯一的联网行为是首次使用 AI 纪要时下载一次本地模型。</p>
+</div>
+
+<h2>1. 总览：四层结构</h2>
+<svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="听记分层架构图">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8b949e"/></marker>
+    <style>
+      .b{fill:#161b22;stroke:#30363d;stroke-width:1.2;rx:10}
+      .t{fill:#e6edf3;font:14px sans-serif}
+      .s{fill:#8b949e;font:12px sans-serif}
+      .ln{stroke:#8b949e;stroke-width:1.4;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect class="b" x="40" y="30" width="820" height="76" rx="10"/>
+  <text class="t" x="60" y="62">前端 · UI 层（单 Activity，纯 Java 代码构建界面）</text>
+  <text class="s" x="60" y="86">录音按钮 / 计时 / 原文·AI纪要 Tab / 历史 / 复制·保存·朗读·分享</text>
+
+  <rect class="b" x="40" y="126" width="820" height="76" rx="10"/>
+  <text class="t" x="60" y="158">业务层（Java，本地线程）</text>
+  <text class="s" x="60" y="182">录音采集 → 本机转写 → 规则摘要 / 大模型纪要 → 离线语音合成 → 会话存储与导出</text>
+
+  <rect class="b" x="40" y="222" width="820" height="86" rx="10"/>
+  <text class="t" x="60" y="254">模型层（C++ 推理引擎，JNI 调用）</text>
+  <text class="s" x="60" y="278">sherpa-onnx：SenseVoice-Small（语音转写）+ VITS fanchen-C（语音合成）</text>
+  <text class="s" x="60" y="298">MediaPipe LLM Inference：Qwen3-4B-Instruct（int8 .task）</text>
+
+  <rect class="b" x="40" y="328" width="820" height="76" rx="10"/>
+  <text class="t" x="60" y="360">数据层（全部在本机）</text>
+  <text class="s" x="60" y="384">assets 内置模型 → 首次解包到 filesDir；本地大模型首次联网下载到 filesDir/llm；会话存 filesDir/sessions；导出到 Download/听记</text>
+
+  <path class="ln" d="M450 106 L450 126"/>
+  <path class="ln" d="M450 202 L450 222"/>
+  <path class="ln" d="M450 308 L450 328"/>
+</svg>
+
+<h2>2. 前端：真实使用场景怎么排</h2>
+<div class="card">
+<p>没有照搬"录音机+列表"的老结构，而是按"录一场会 → 看原文 → 出纪要 → 听/发出去"这条真实路径排布：</p>
+<ul>
+<li><b>顶部</b>：应用名 + 「历史」入口（本地会话，可回看）。</li>
+<li><b>录音卡片</b>：圆形录音键 + 大号计时，状态一眼可见（录音中变绿、显示"停止"）。</li>
+<li><b>Tab 栏</b>：「原文」和「AI 纪要」两个视图；录完先看原文，AI 纪要在后台生成，生成完自动切过去。</li>
+<li><b>内容区</b>：独立滚动，长逐字稿不挤占控件；文本可长按选中、复制。</li>
+<li><b>底部操作条</b>：复制 / 保存 / 朗读 / 分享——四个动作覆盖"发出去"的全部出口。</li>
+<li><b>空态与失败态</b>：没录音、模型未下载、转写失败都有明确文案，不出现"死按钮"。</li>
+</ul>
+</div>
+
+<h3>模型资源开关（按需加载、退出即释放）</h3>
+<p>「听记」不在启动时加载任何模型。右上角提供「加载模型 / 释放模型」开关：点「加载模型」才初始化转写与朗读模型；AI 纪要模型在第一次生成时才加载；应用切到后台或退出时自动释放全部模型内存（如果正在转写/合成/生成，会延后到任务结束再释放），避免常驻吃内存。</p>
+
+<svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="听记主界面线框">
+  <style>
+    .p{fill:#0d1117;stroke:#30363d;stroke-width:2;rx:18}
+    .c{fill:#161b22;stroke:#30363d;stroke-width:1.2}
+    .tx{fill:#e6edf3;font:13px sans-serif}
+    .mu{fill:#8b949e;font:11px sans-serif}
+    .rec{fill:#da3633}
+    .pill{fill:#21262d;stroke:#30363d}
+  </style>
+  <rect class="p" x="250" y="10" width="260" height="500" rx="18"/>
+  <text class="tx" x="274" y="46" style="font:18px sans-serif;font-weight:bold">听记</text>
+  <rect class="pill" x="432" y="32" width="54" height="24" rx="12"/>
+  <text class="mu" x="446" y="48">历史</text>
+  <text class="mu" x="274" y="68">本地离线 · 录音 / 转写 / AI 纪要 / 朗读</text>
+
+  <rect class="c" x="270" y="82" width="220" height="96" rx="12"/>
+  <circle class="rec" cx="322" cy="130" r="30"/>
+  <text x="322" y="135" fill="#fff" font-size="13" text-anchor="middle" font-family="sans-serif">录音</text>
+  <text x="370" y="126" fill="#e6edf3" font-size="22" font-family="monospace">00:00</text>
+  <text class="mu" x="370" y="146">点录音开始 · 停止后本机转写</text>
+
+  <rect class="pill" x="270" y="186" width="108" height="26" rx="9"/>
+  <rect x="382" y="186" width="108" height="26" rx="9" fill="#0d1117"/>
+  <text class="tx" x="300" y="203" font-size="12">原文</text>
+  <text class="mu" x="414" y="203" font-size="12">AI 纪要</text>
+
+  <rect class="c" x="270" y="220" width="220" height="214" rx="12"/>
+  <text class="mu" x="286" y="244">【主题】项目周会</text>
+  <text class="mu" x="286" y="266">【要点】</text>
+  <text class="mu" x="286" y="286">· 下周一上午 10 点评审</text>
+  <text class="mu" x="286" y="306">· 确认需求范围与负责人</text>
+  <text class="mu" x="286" y="326">· 接口联调完成时间</text>
+  <text class="mu" x="286" y="346">【待办】</text>
+  <text class="mu" x="286" y="366">· 周一前提交评审材料</text>
+  <text class="mu" x="286" y="386">· 整理待办清单</text>
+
+  <rect class="pill" x="270" y="446" width="52" height="34" rx="9"/>
+  <rect class="pill" x="326" y="446" width="52" height="34" rx="9"/>
+  <rect class="pill" x="382" y="446" width="52" height="34" rx="9"/>
+  <rect class="pill" x="438" y="446" width="52" height="34" rx="9"/>
+  <text class="mu" x="282" y="468">复制</text><text class="mu" x="338" y="468">保存</text>
+  <text class="mu" x="394" y="468">朗读</text><text class="mu" x="450" y="468">分享</text>
+</svg>
+<div class="note">界面语言：白底 + 浅蓝卡片与按钮的蓝白配色；录音键为浅蓝渐变，录音中变深蓝并轻微脉冲；所有控件有按压反馈，文本可选中。应用图标为蓝渐变圆角底 + 白色声波。</div>
+
+<h2>3. 后端：没有服务器，后端就是本机推理引擎</h2>
+<p>这个应用<b>没有云端后端</b>。"后端"由三块本机能力组成，全部通过 JNI 调 C++ 推理库：</p>
+<table>
+<tr><th>能力</th><th>引擎</th><th>模型</th><th>调用方式</th></tr>
+<tr><td>语音转写</td><td>sherpa-onnx 2.0.1</td><td>SenseVoice-Small int8（约 239MB）</td><td><code>OfflineRecognizer</code>，25 秒分段批量解码</td></tr>
+<tr><td>AI 纪要</td><td>MediaPipe LLM Inference 0.10.35</td><td>Qwen3-4B-Instruct-2507 mixed-int4 <code>.litertlm</code>（约 2.5GB）</td><td><code>LlmInference.generateResponse()</code>，长文分段压缩后合并</td></tr>
+<tr><td>语音朗读</td><td>sherpa-onnx 2.0.1</td><td>VITS fanchen-C 中文女声（约 121MB）</td><td><code>OfflineTts.generate()</code> → WAV → MediaPlayer</td></tr>
+</table>
+
+<h3>数据流</h3>
+<svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="听记数据流">
+  <style>
+    .n{fill:#161b22;stroke:#30363d;stroke-width:1.2}
+    .l{fill:#c9d1d9;font:12px sans-serif}
+    .e{stroke:#8b949e;stroke-width:1.3;fill:none;marker-end:url(#a2)}
+  </style>
+  <defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8b949e"/></marker></defs>
+  <rect class="n" x="20" y="40" width="130" height="60" rx="10"/>
+  <text class="l" x="34" y="66">麦克风</text><text class="l" x="34" y="86">16kHz PCM</text>
+  <rect class="n" x="200" y="40" width="150" height="60" rx="10"/>
+  <text class="l" x="214" y="66">PCM 缓冲</text><text class="l" x="214" y="86">分段 25 秒</text>
+  <rect class="n" x="400" y="40" width="150" height="60" rx="10"/>
+  <text class="l" x="414" y="66">SenseVoice</text><text class="l" x="414" y="86">逐字稿</text>
+  <rect class="n" x="600" y="40" width="150" height="60" rx="10"/>
+  <text class="l" x="614" y="66">Qwen3-4B</text><text class="l" x="614" y="86">AI 纪要</text>
+  <rect class="n" x="790" y="40" width="90" height="60" rx="10"/>
+  <text class="l" x="806" y="66">展示</text><text class="l" x="806" y="86">/ 导出</text>
+
+  <rect class="n" x="400" y="160" width="150" height="60" rx="10"/>
+  <text class="l" x="414" y="186">VITS TTS</text><text class="l" x="414" y="206">朗读音频</text>
+  <rect class="n" x="600" y="160" width="150" height="60" rx="10"/>
+  <text class="l" x="614" y="186">会话存储</text><text class="l" x="614" y="206">本地 txt</text>
+  <rect class="n" x="200" y="160" width="150" height="60" rx="10"/>
+  <text class="l" x="214" y="186">导出</text><text class="l" x="214" y="206">Download/听记</text>
+
+  <path class="e" d="M150 70 L200 70"/>
+  <path class="e" d="M350 70 L400 70"/>
+  <path class="e" d="M550 70 L600 70"/>
+  <path class="e" d="M750 70 L790 70"/>
+  <path class="e" d="M475 100 L475 160"/>
+  <path class="e" d="M600 190 L550 190"/>
+  <path class="e" d="M400 190 L350 190"/>
+  <path class="e" d="M600 100 L650 100 L650 160"/>
+</svg>
+
+<h3>线程模型（保证界面不卡）</h3>
+<ul>
+<li><b>主线程</b>：只做 UI 与状态更新（<code>Handler</code> 切回）。</li>
+<li><b>录音线程</b>：<code>AudioRecord</code> 循环读 PCM，写入内存缓冲。</li>
+<li><b>推理线程</b>：转写 / 纪要 / 合成都在后台线程，完成后再回主线程渲染。</li>
+<li><b>模型懒加载</b>：首次用到才初始化引擎，启动不背模型加载时间。</li>
+</ul>
+
+<h3>构建链（难点：ARM64 手机上从源码出 APK）</h3>
+<div class="note">官方 Android SDK 的 Linux 构建工具只发 x86_64，而这台设备是 ARM64 的 Ubuntu（proot）。最终用"手工构建链"绕过 Gradle/AGP：</div>
+<table>
+<tr><th>步骤</th><th>工具</th><th>说明</th></tr>
+<tr><td>资源/清单</td><td>Debian <code>aapt</code>（ARM64）</td><td>用 API 30 的 <code>android.jar</code> 生成二进制清单与素材包</td></tr>
+<tr><td>编译</td><td>OpenJDK 17（ARM64）</td><td><code>javac</code> 直接编译 Java 源码</td></tr>
+<tr><td>dex</td><td><code>d8.jar</code>（build-tools 35，Java 程序）</td><td>把应用 + sherpa-onnx + Kotlin stdlib + MediaPipe/guava/protobuf 一起 dex 化</td></tr>
+<tr><td>打包对齐</td><td><code>zipalign</code>（ARM64）</td><td>对齐 so 页边界</td></tr>
+<tr><td>签名</td><td><code>apksigner.jar</code> + JDK keytool</td><td>debug keystore 自签名，可直接安装</td></tr>
+</table>
+
+<h2>4. 数据：都落在哪</h2>
+<table>
+<tr><th>数据</th><th>位置</th><th>大小（约）</th><th>说明</th></tr>
+<tr><td>转写模型 SenseVoice</td><td>APK assets → <code>filesDir/sensevoice/</code></td><td>239MB</td><td>随 APK 内置，首次运行解包，之后纯离线</td></tr>
+<tr><td>TTS 模型 + 词典</td><td>APK assets → <code>filesDir/tts/</code></td><td>132MB</td><td>随 APK 内置，首次朗读解包</td></tr>
+<tr><td>大模型 Qwen3-4B</td><td><code>filesDir/llm/qwen3-4b.litertlm</code></td><td>2.5GB</td><td>首次生成 AI 纪要时下载一次；可在文件管理里删除</td></tr>
+<tr><td>会话记录（逐字稿+纪要）</td><td><code>filesDir/sessions/*.txt</code></td><td>几 KB/条</td><td>纯本地，不上传</td></tr>
+<tr><td>导出文件</td><td><code>Download/听记/听记-日期.txt</code></td><td>几 KB</td><td>通过 MediaStore 写入，可直接分享</td></tr>
+<tr><td>临时语音</td><td><code>cacheDir/tts.wav</code></td><td>几百 KB</td><td>朗读合成结果，播放完可清</td></tr>
+</table>
+
+<svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="存储布局">
+  <style>
+    .d{fill:#161b22;stroke:#30363d;stroke-width:1.2}
+    .f{fill:#1c2128;stroke:#30363d;stroke-width:1}
+    .t2{fill:#c9d1d9;font:12px monospace}
+    .h{fill:#e6edf3;font:13px sans-serif}
+  </style>
+  <rect class="d" x="20" y="20" width="400" height="180" rx="10"/>
+  <text class="h" x="36" y="46">APK 内（assets）</text>
+  <rect class="f" x="36" y="60" width="360" height="26" rx="5"/><text class="t2" x="46" y="78">assets/sensevoice/model.int8.onnx</text>
+  <rect class="f" x="36" y="94" width="360" height="26" rx="5"/><text class="t2" x="46" y="112">assets/tts/model.onnx + lexicon + dict</text>
+  <rect class="f" x="36" y="128" width="360" height="26" rx="5"/><text class="t2" x="46" y="146">assets/tts/date.fst, number.fst</text>
+
+  <rect class="d" x="450" y="20" width="390" height="180" rx="10"/>
+  <text class="h" x="466" y="46">应用私有目录（filesDir）</text>
+  <rect class="f" x="466" y="60" width="350" height="26" rx="5"/><text class="t2" x="476" y="78">sensevoice/  ·  tts/  ·  llm/qwen3-4b.litertlm</text>
+  <rect class="f" x="466" y="94" width="350" height="26" rx="5"/><text class="t2" x="476" y="112">sessions/2026….txt（会话历史）</text>
+  <rect class="f" x="466" y="128" width="350" height="26" rx="5"/><text class="t2" x="476" y="146">cache/tts.wav</text>
+</svg>
+
+<h2>5. 隐私与安全</h2>
+<ul>
+<li><b>录音与文本不出设备</b>：转写、纪要、朗读全在本机推理，没有云端 API。</li>
+<li><b>唯一联网</b>：首次下载 Qwen3-4B 模型（HTTPS，一次性）；模型文件只写在本机。</li>
+<li><b>会话文件</b>在应用私有目录，卸载即删；导出由用户主动点「保存/分享」触发。</li>
+<li><b>权限最小化</b>：只申请麦克风（RECORD_AUDIO）与联网（INTERNET），不读通讯录、不读相册。</li>
+</ul>
+
+<h2>6. 已知限制与下一步</h2>
+<div class="note warn">
+<ul>
+<li>Qwen3-4B 是"够快"的小模型：纪要可用，但复杂逻辑/多发言人区分不如云端大模型。</li>
+<li>大模型 KV 缓存 1280 token：长会议按 700 字分段摘要再合并，可能损失跨段信息。</li>
+<li>录音为单声道 16kHz，未做说话人分离（"谁说的"无法自动标注）。</li>
+<li>实时字幕未做：目前是"停止后批量转写"，25 秒一段。</li>
+<li>APK 约 320MB（内置两个模型），首次打开解包需要几秒到几十秒。</li>
+<li>模型不常驻：切后台/退出会释放，再次使用需点「加载模型」重新加载（约数秒）。</li>
+</ul>
+</div>
+<p class="kv">下一步：热词/说话人分离、流式实时转写、"纪要多模板"（决议/待办/时间线）、模型切换（4B ↔ 1.5B）。</p>
+
+<h2>7. 构建与发布记录</h2>
+<pre>构建：aapt → javac → d8 → zip(pack so) → zipalign → apksigner
+产物：听记.apk（com.aigo.app，targetSdk 30，arm64-v8a）
+依赖：sherpa-onnx-2.0.1.aar（Apache-2.0）、MediaPipe tasks-genai 0.10.35（Apache-2.0）、
+      guava 27.0.1-android、protobuf-javalite 4.26.1、kotlin-stdlib 2.4.21
+模型：SenseVoice-Small int8、VITS fanchen-C、Qwen3-4B-Instruct q8（LiteRT .task）</pre>
+
+<div class="sub" style="margin-top:30px">本文档为单文件 HTML，断网可直接打开；图形为内联 SVG。</div>
+</div>
+</body>
+</html>

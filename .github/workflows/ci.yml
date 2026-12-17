@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check shell syntax
+        run: bash -n build.sh
+      - name: Static repository checks
+        run: python3 scripts/check_repo.py
+      - name: Validate SVG/XML
+        run: |
+          python3 - <<'EOF'
+          import xml.etree.ElementTree as ET
+          for f in ["assets/architecture.svg", "src/AndroidManifest.xml", "src/res/values/strings.xml", "src/res/values/colors.xml", "src/res/values/styles.xml"]:
+              ET.parse(f)
+          print("XML OK")
+          EOF

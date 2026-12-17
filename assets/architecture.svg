@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" role="img" aria-label="听记离线架构图">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .title { font: 700 24px "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #0f172a; }
+      .sub { font: 13px "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #64748b; }
+      .layer { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.1; }
+      .accent { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.4; }
+      .green { fill: #f0fdf4; stroke: #16a34a; stroke-width: 1.4; }
+      .head { font: 700 15px "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #0f172a; }
+      .body { font: 12.5px "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #334155; }
+      .small { font: 11.5px "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #64748b; }
+      .mono { font: 11.5px "DejaVu Sans Mono", monospace; fill: #475569; }
+      .link { stroke: #64748b; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .badge { fill: #dbeafe; }
+      .badgeText { font: 700 11px "Noto Sans CJK SC", sans-serif; fill: #1d4ed8; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="960" height="580" fill="#ffffff"/>
+  <text x="40" y="42" class="title">听记 · 离线录音、转写与纪要</text>
+  <text x="40" y="66" class="sub">Android · 本机推理 · 录音不出设备 · 仅首次下载 AI 模型（约 2.5 GB）</text>
+
+  <!-- Layer 1: UI -->
+  <rect x="40" y="86" width="880" height="78" rx="12" class="layer"/>
+  <text x="58" y="114" class="head">界面层</text>
+  <text x="58" y="138" class="body">单 Activity（纯 Java）· 录音键 / 计时 / 原文与 AI 纪要 Tab / 历史 / 复制·保存·朗读·分享</text>
+
+  <!-- Layer 2: processing chain -->
+  <rect x="40" y="180" width="880" height="136" rx="12" class="layer"/>
+  <text x="58" y="208" class="head">业务层（后台线程）</text>
+  <!-- four step boxes -->
+  <rect x="58" y="222" width="188" height="74" rx="10" class="box"/>
+  <text x="74" y="248" class="head">录音采集</text>
+  <text x="74" y="268" class="body">AudioRecord</text>
+  <text x="74" y="285" class="small">16 kHz 单声道 PCM</text>
+
+  <rect x="272" y="222" width="188" height="74" rx="10" class="box"/>
+  <text x="288" y="248" class="head">语音转写</text>
+  <text x="288" y="268" class="body">SenseVoice-Small</text>
+  <text x="288" y="285" class="small">25 秒分段 · 离线</text>
+
+  <rect x="486" y="222" width="188" height="74" rx="10" class="box"/>
+  <text x="502" y="248" class="head">纪要生成</text>
+  <text x="502" y="268" class="body">规则摘要 / Qwen3-4B</text>
+  <text x="502" y="285" class="small">长文分段摘要</text>
+
+  <rect x="700" y="222" width="200" height="74" rx="10" class="box"/>
+  <text x="716" y="248" class="head">朗读 / 导出</text>
+  <text x="716" y="268" class="body">VITS TTS · 本地存储</text>
+  <text x="716" y="285" class="small">Download/听记</text>
+
+  <path d="M246 259 L270 259" class="link"/>
+  <path d="M460 259 L484 259" class="link"/>
+  <path d="M674 259 L698 259" class="link"/>
+
+  <!-- Layer 3: models -->
+  <rect x="40" y="332" width="880" height="112" rx="12" class="layer"/>
+  <text x="58" y="360" class="head">模型层（JNI / 本地推理）</text>
+  <rect x="58" y="374" width="260" height="54" rx="10" class="green"/>
+  <text x="74" y="396" class="head">SenseVoice-Small int8</text>
+  <text x="74" y="415" class="small">随 APK 内置 · 约 239 MB</text>
+
+  <rect x="344" y="374" width="224" height="54" rx="10" class="green"/>
+  <text x="360" y="396" class="head">VITS fanchen-C</text>
+  <text x="360" y="415" class="small">随 APK 内置 · 约 121 MB</text>
+
+  <rect x="592" y="374" width="308" height="54" rx="10" class="accent"/>
+  <text x="608" y="396" class="head">Qwen3-4B-Instruct-2507 (mixed-int4)</text>
+  <text x="608" y="415" class="small">首次使用联网下载 · filesDir/llm</text>
+
+  <!-- Layer 4: data -->
+  <rect x="40" y="460" width="880" height="96" rx="12" class="layer"/>
+  <text x="58" y="488" class="head">数据层（全部在本机）</text>
+  <text x="58" y="514" class="body">assets 内置模型 → 首次解包到 filesDir/sensevoice 与 filesDir/tts · 大模型首次下载到 filesDir/llm</text>
+  <text x="58" y="538" class="body">会话存 filesDir/sessions/*.txt · 朗读临时音频 cacheDir/tts.wav · 导出 MediaStore → Download/听记</text>
+
+  <path d="M480 318 L480 332" class="link"/>
+  <path d="M480 444 L480 460" class="link"/>
+
+  <rect x="728" y="28" width="192" height="28" rx="14" class="badge"/>
+  <text x="824" y="47" text-anchor="middle" class="badgeText">无云端后端 · 离线可用</text>
+</svg>
